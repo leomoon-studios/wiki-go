@@ -18,9 +18,14 @@ import (
 
 // Session represents a user session
 type Session struct {
-	Username     string    `json:"username"`
-	Role         string    `json:"role"`             // User role: "admin", "editor", or "viewer"
-	Groups       []string  `json:"groups,omitempty"` // User groups
+	Username string   `json:"username"`
+	Role     string   `json:"role"`             // User role: "admin", "editor", or "viewer"
+	Groups   []string `json:"groups,omitempty"` // User groups
+	// Source names the external identity source that created the session
+	// (for example "oidc"); empty for sessions created by a local login.
+	Source string `json:"source,omitempty"`
+	// LogoutHint is an opaque value the identity source needs at logout.
+	LogoutHint   string    `json:"logout_hint,omitempty"`
 	CreatedAt    time.Time `json:"created_at"`
 	ExpiresAt    time.Time `json:"expires_at"`
 	LastAccessed time.Time `json:"last_accessed"`
@@ -104,8 +109,25 @@ func GenerateSessionToken() (string, error) {
 	return base64.URLEncoding.EncodeToString(b), nil
 }
 
+// SessionOptions describes a session to create.
+type SessionOptions struct {
+	Username     string
+	Role         string
+	Groups       []string
+	KeepLoggedIn bool
+	// Source and LogoutHint are recorded on the session; see Session.
+	Source     string
+	LogoutHint string
+}
+
 // CreateSession creates a new session for the user
 func CreateSession(w http.ResponseWriter, username string, role string, groups []string, keepLoggedIn bool, cfg *config.Config) error {
+	return CreateSessionWithOptions(w, SessionOptions{Username: username, Role: role, Groups: groups, KeepLoggedIn: keepLoggedIn}, cfg)
+}
+
+// CreateSessionWithOptions creates a new session and sets the session cookies.
+func CreateSessionWithOptions(w http.ResponseWriter, opts SessionOptions, cfg *config.Config) error {
+	username, role, groups, keepLoggedIn := opts.Username, opts.Role, opts.Groups, opts.KeepLoggedIn
 	token, err := GenerateSessionToken()
 	if err != nil {
 		return err
@@ -124,6 +146,8 @@ func CreateSession(w http.ResponseWriter, username string, role string, groups [
 		Username:     username,
 		Role:         role,
 		Groups:       groups,
+		Source:       opts.Source,
+		LogoutHint:   opts.LogoutHint,
 		CreatedAt:    time.Now(),
 		ExpiresAt:    time.Now().Add(time.Duration(maxAge) * time.Second),
 		LastAccessed: time.Now(),

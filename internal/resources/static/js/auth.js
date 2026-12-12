@@ -169,6 +169,17 @@
             });
 
             if (response.ok) {
+                // An external identity provider may need to end its own session too.
+                try {
+                    const data = await response.json();
+                    if (data && typeof data.redirect === 'string' && /^https?:\/\//i.test(data.redirect)) {
+                        window.location.href = data.redirect;
+                        return;
+                    }
+                } catch (_error) {
+                    // No JSON body: fall through to the local logout behaviour.
+                }
+
                 // Update toolbar buttons after logout
                 updateToolbarButtons();
 
