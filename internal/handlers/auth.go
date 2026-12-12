@@ -206,12 +206,19 @@ func LogoutHandler(w http.ResponseWriter, r *http.Request) {
 	if session != nil {
 		logger.Info("User %s logged out", session.Username)
 	}
+	// Computed before the session is destroyed: it may need the session's data.
+	redirect := logoutRedirectFor(r, session)
 	auth.ClearSession(w, r, cfg)
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(map[string]interface{}{
+	response := map[string]interface{}{
 		"success": true,
 		"message": "Logout successful",
-	})
+	}
+	if redirect != "" {
+		// The client navigates here so the identity source can end its session too.
+		response["redirect"] = redirect
+	}
+	json.NewEncoder(w).Encode(response)
 }
 
 // LoginPageHandler renders the login page

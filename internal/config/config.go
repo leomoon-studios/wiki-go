@@ -128,6 +128,10 @@ func LoadConfig(path string) (*Config, error) {
 	config.Wiki.LogLevel = "info"  // Default log level
 	config.Users = []User{}        // Initialize empty users array
 
+	for _, apply := range defaultHooks {
+		apply(config)
+	}
+
 	// Security defaults
 	config.Security.PasswordStrength = 14
 	config.Security.LoginBan.Enabled = true
@@ -177,44 +181,7 @@ func LoadConfig(path string) (*Config, error) {
 				accessRulesStr.WriteString(FormatAccessRuleEntry(rule))
 			}
 
-			// Fill in the template with values from the config
-			configData := fmt.Sprintf(
-				GetConfigTemplate(),
-				config.Server.Host,
-				config.Server.Port,
-				config.Server.PublicURL,
-				config.Server.BasePath,
-				config.Server.AllowInsecureCookies,
-				formatYAMLStringList(config.Server.TrustedProxies),
-				config.Server.SSL,
-				config.Server.SSLCert,
-				config.Server.SSLKey,
-				config.Wiki.RootDir,
-				config.Wiki.DocumentsDir,
-				config.Wiki.Title,
-				config.Wiki.Owner,
-				config.Wiki.Notice,
-				config.Wiki.Timezone,
-				config.Wiki.Private,
-				config.Wiki.DisableComments,
-				config.Wiki.DisableFileUploadChecking,
-				config.Wiki.EnableLinkEmbedding,
-				config.Wiki.HideAttachments,
-				config.Wiki.DisableContentMaxWidth,
-				config.Wiki.AlwaysOpenChildrenInSidebar,
-				config.Wiki.MaxVersions,
-				config.Wiki.MaxUploadSize,
-				config.Wiki.Language,
-				config.Wiki.LogLevel,
-				config.Security.PasswordStrength,
-				config.Security.LoginBan.Enabled,
-				config.Security.LoginBan.MaxFailures,
-				config.Security.LoginBan.WindowSeconds,
-				config.Security.LoginBan.InitialBanSeconds,
-				config.Security.LoginBan.MaxBanSeconds,
-				usersStr.String(),
-				accessRulesStr.String(),
-			)
+			configData := renderConfig(config, usersStr.String(), accessRulesStr.String())
 
 			// Write the config file
 			err = os.WriteFile(path, []byte(configData), 0644)
@@ -345,40 +312,19 @@ func FormatAccessRuleEntry(rule AccessRule) string {
 	return entry
 }
 
-func formatYAMLStringList(values []string) string {
-	quoted := make([]string, 0, len(values))
-	for _, value := range values {
-		encoded, err := yaml.Marshal(&yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: value, Style: yaml.DoubleQuotedStyle})
-		if err != nil {
-			continue
-		}
-		quoted = append(quoted, strings.TrimSpace(string(encoded)))
-	}
-	return strings.Join(quoted, ", ")
-}
+// Optional features keep their configuration in their own files and register
+// it here from an init function, so the core template below stays untouched.
+var (
+	// defaultHooks set a feature's default values before config.yaml is parsed.
+	defaultHooks []func(*Config)
+	// renderHooks return a feature's config.yaml section, ending in a newline.
+	renderHooks []func(*Config) string
+)
 
-// SaveConfig saves the configuration to a writer
-func SaveConfig(cfg *Config, w io.Writer) error {
-	// Format all users
-	var usersStr strings.Builder
-	for _, user := range cfg.Users {
-		if usersStr.Len() > 0 {
-			usersStr.WriteString("\n")
-		}
-		usersStr.WriteString(FormatUserEntry(user))
-	}
-
-	// Format all access rules
-	var accessRulesStr strings.Builder
-	for _, rule := range cfg.AccessRules {
-		if accessRulesStr.Len() > 0 {
-			accessRulesStr.WriteString("\n")
-		}
-		accessRulesStr.WriteString(FormatAccessRuleEntry(rule))
-	}
-
-	// Fill in the template with values from the config
-	configData := fmt.Sprintf(
+// renderConfig fills the config template with the values from cfg and appends
+// the sections of registered optional features.
+func renderConfig(cfg *Config, users, accessRules string) string {
+	out := fmt.Sprintf(
 		GetConfigTemplate(),
 		cfg.Server.Host,
 		cfg.Server.Port,
@@ -412,9 +358,57 @@ func SaveConfig(cfg *Config, w io.Writer) error {
 		cfg.Security.LoginBan.WindowSeconds,
 		cfg.Security.LoginBan.InitialBanSeconds,
 		cfg.Security.LoginBan.MaxBanSeconds,
-		usersStr.String(),
-		accessRulesStr.String(),
+		users,
+		accessRules,
 	)
+	for _, render := range renderHooks {
+		out += "\n" + render(cfg)
+	}
+	return out
+}
+
+// yamlString renders s as a double-quoted YAML scalar.
+func yamlString(s string) string {
+	encoded, err := yaml.Marshal(&yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: s, Style: yaml.DoubleQuotedStyle})
+	if err != nil {
+		return `""`
+	}
+	return strings.TrimSpace(string(encoded))
+}
+
+func formatYAMLStringList(values []string) string {
+	quoted := make([]string, 0, len(values))
+	for _, value := range values {
+		encoded, err := yaml.Marshal(&yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: value, Style: yaml.DoubleQuotedStyle})
+		if err != nil {
+			continue
+		}
+		quoted = append(quoted, strings.TrimSpace(string(encoded)))
+	}
+	return strings.Join(quoted, ", ")
+}
+
+// SaveConfig saves the configuration to a writer
+func SaveConfig(cfg *Config, w io.Writer) error {
+	// Format all users
+	var usersStr strings.Builder
+	for _, user := range cfg.Users {
+		if usersStr.Len() > 0 {
+			usersStr.WriteString("\n")
+		}
+		usersStr.WriteString(FormatUserEntry(user))
+	}
+
+	// Format all access rules
+	var accessRulesStr strings.Builder
+	for _, rule := range cfg.AccessRules {
+		if accessRulesStr.Len() > 0 {
+			accessRulesStr.WriteString("\n")
+		}
+		accessRulesStr.WriteString(FormatAccessRuleEntry(rule))
+	}
+
+	configData := renderConfig(cfg, usersStr.String(), accessRulesStr.String())
 
 	_, err := w.Write([]byte(configData))
 	return err
