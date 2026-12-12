@@ -168,6 +168,9 @@
   "login.retry_in": "réessayer dans",
   "login.logging_in": "Connexion...",
   "login.private_notice": "Ce wiki est privé et nécessite une authentification pour consulter le contenu.",
+  "login.sso_button": "Se connecter avec le SSO",
+  "login.sso_or": "ou",
+  "login.sso_error": "Échec de la connexion SSO. Réessayez ou contactez un administrateur.",
 
   "new_doc.title": "Créer un nouveau document",
   "new_doc.document_title": "Titre du document",

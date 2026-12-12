@@ -168,6 +168,9 @@
   "login.retry_in": "probeer opnieuw over",
   "login.logging_in": "Inloggen...",
   "login.private_notice": "Deze wiki is privé en vereist authenticatie om inhoud te bekijken.",
+  "login.sso_button": "Inloggen met SSO",
+  "login.sso_or": "of",
+  "login.sso_error": "Single sign-on mislukt. Probeer het opnieuw of neem contact op met een beheerder.",
 
   "new_doc.title": "Nieuw document aanmaken",
   "new_doc.document_title": "Documenttitel",

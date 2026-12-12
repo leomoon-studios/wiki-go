@@ -168,6 +168,9 @@
   "login.retry_in": "retry in",
   "login.logging_in": "Logging in...",
   "login.private_notice": "This wiki is private and requires authentication to view content.",
+  "login.sso_button": "Sign in with SSO",
+  "login.sso_or": "or",
+  "login.sso_error": "Single sign-on failed. Please try again or contact an administrator.",
 
   "new_doc.title": "Create New Document",
   "new_doc.document_title": "Document Title",

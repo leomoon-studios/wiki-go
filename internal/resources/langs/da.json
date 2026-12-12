@@ -168,6 +168,9 @@
   "login.retry_in": "prøv igen om",
   "login.logging_in": "Logger ind...",
   "login.private_notice": "Denne wiki er privat og kræver godkendelse for at se indhold.",
+  "login.sso_button": "Sign in with SSO",
+  "login.sso_or": "or",
+  "login.sso_error": "Single sign-on failed. Please try again or contact an administrator.",
 
   "new_doc.title": "Opret nyt dokument",
   "new_doc.document_title": "Dokumenttitel",

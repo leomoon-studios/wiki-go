@@ -168,6 +168,9 @@
   "login.retry_in": "yritä uudelleen",
   "login.logging_in": "Kirjaudutaan...",
   "login.private_notice": "Tämä wiki on yksityinen ja vaatii todennuksen sisällön katselemiseksi.",
+  "login.sso_button": "Sign in with SSO",
+  "login.sso_or": "or",
+  "login.sso_error": "Single sign-on failed. Please try again or contact an administrator.",
 
   "new_doc.title": "Luo uusi dokumentti",
   "new_doc.document_title": "Dokumentin otsikko",

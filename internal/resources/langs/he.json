@@ -168,6 +168,9 @@
   "login.retry_in": "נסה שוב בעוד",
   "login.logging_in": "מתחבר...",
   "login.private_notice": "ויקי זה פרטי ודורש אימות כדי לצפות בתוכן.",
+  "login.sso_button": "Sign in with SSO",
+  "login.sso_or": "or",
+  "login.sso_error": "Single sign-on failed. Please try again or contact an administrator.",
 
   "new_doc.title": "יצירת מסמך חדש",
   "new_doc.document_title": "כותרת מסמך",

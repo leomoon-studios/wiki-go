@@ -96,6 +96,7 @@ type Config struct {
 			MaxBanSeconds     int  `yaml:"max_ban_seconds"`
 		} `yaml:"login_ban"`
 	} `yaml:"security"`
+	OIDC OIDCConfig `yaml:"oidc"`
 }
 
 // LoadConfig loads the configuration from a YAML file

@@ -168,6 +168,9 @@
   "login.retry_in": "請在此時間後重試",
   "login.logging_in": "登入中...",
   "login.private_notice": "此 Wiki 為私有，需要驗證身份才能查看內容。",
+  "login.sso_button": "Sign in with SSO",
+  "login.sso_or": "or",
+  "login.sso_error": "Single sign-on failed. Please try again or contact an administrator.",
 
   "new_doc.title": "建立新文件",
   "new_doc.document_title": "文件標題",

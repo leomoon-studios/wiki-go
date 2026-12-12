@@ -168,6 +168,9 @@
   "login.retry_in": "tekrar deneyin",
   "login.logging_in": "Giriş yapılıyor...",
   "login.private_notice": "Bu wiki özeldir ve içeriği görüntülemek için kimlik doğrulaması gerektirir.",
+  "login.sso_button": "Sign in with SSO",
+  "login.sso_or": "or",
+  "login.sso_error": "Single sign-on failed. Please try again or contact an administrator.",
 
   "new_doc.title": "Yeni Belge Oluştur",
   "new_doc.document_title": "Belge Başlığı",

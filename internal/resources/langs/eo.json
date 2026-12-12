@@ -168,6 +168,9 @@
   "login.retry_in": "reprovu post",
   "login.logging_in": "Ensalutado…",
   "login.private_notice": "Ĉi tiu vikio estas privata, kaj necesas aŭtentigo por vidi la enhavon.",
+  "login.sso_button": "Sign in with SSO",
+  "login.sso_or": "or",
+  "login.sso_error": "Single sign-on failed. Please try again or contact an administrator.",
 
   "new_doc.title": "Krei novan dokumenton",
   "new_doc.document_title": "Titolo de la dokumento",
