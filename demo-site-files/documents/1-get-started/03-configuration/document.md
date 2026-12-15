@@ -71,11 +71,146 @@ users:
 access_rules:
 ```
 
-## Single Sign-On
+## Single Sign-On (Optional)
 
-Wiki-Go supports [OpenID Connect and trusted-proxy single sign-on](/1-get-started/03-configuration/single-sign-on). OpenID Connect adds a **Sign in with SSO** button and authenticates through your identity provider; trusted-proxy SSO accepts verified identity headers from an authentication gateway. Both methods support group-to-role mapping and the existing document access rules, while keeping local password accounts available.
+Wiki-Go uses local username/password login by default. Single sign-on (SSO) is optional and lets users sign in with an existing identity provider. Local password accounts still work when SSO is enabled, so keep a local admin account for recovery.
 
-See the [OpenID Connect setup guide](/1-get-started/03-configuration/single-sign-on/openid-connect) or the [Trusted-Proxy SSO setup guide](/1-get-started/03-configuration/single-sign-on/trusted-proxy) for configuration, proxy requirements, logout behavior, and troubleshooting.
+Choose the method that fits your setup:
+
+| Method | Use it when |
+| --- | --- |
+| **OpenID Connect** | You want a **Sign in with SSO** button on the wiki login page. |
+| **Trusted-proxy SSO** | Your reverse proxy already authenticates users and passes their identity to applications. |
+
+Both methods are optional and disabled by default. Start with one method. Add its settings to `data/config.yaml`, keep your existing users and access rules, and restart Wiki-Go.
+
+### OpenID Connect
+
+Use an OIDC provider such as Authelia, Keycloak, or Authentik.
+
+#### 1. Register Wiki-Go with your provider
+
+Create a confidential client with these settings:
+
+| Setting | Value |
+| --- | --- |
+| Client ID | `wikigo` |
+| Flow | Authorization code |
+| PKCE | S256 |
+| Token endpoint authentication | `client_secret_basic` |
+| Scopes | `openid profile email groups` |
+| Callback URL | `https://wiki.example.com/api/oidc/callback` |
+
+Save the generated client secret. Configure the provider to include the username and groups in its ID token or userinfo response.
+
+#### 2. Configure Wiki-Go
+
+Replace the example addresses and group names with your own:
+
+```yaml
+server:
+    public_url: "https://wiki.example.com"
+    allow_insecure_cookies: false
+sso:
+    enabled: false
+oidc:
+    enabled: true
+    issuer: "https://auth.example.com"
+    client_id: "wikigo"
+    client_secret: ""
+    scopes: ["openid", "profile", "email", "groups"]
+    username_claim: "preferred_username"
+    groups_claim: "groups"
+    group_roles:
+        "wiki-admins": "admin"
+        "wiki-editors": "editor"
+        "wiki-users": "viewer"
+    default_role: ""
+    link_local_users: false
+```
+
+Set the `WIKIGO_OIDC_CLIENT_SECRET` environment variable to the original client secret, not a provider-side hash. For Docker Compose, add this to the wiki service:
+
+```yaml
+environment:
+    WIKIGO_OIDC_CLIENT_SECRET: "${WIKIGO_OIDC_CLIENT_SECRET:?Set the OIDC client secret}"
+```
+
+Restart Wiki-Go, open `/login`, and select **Sign in with SSO**. The wiki must be able to reach the provider. Avoid adding a separate forward-auth login in front of the OIDC login and callback routes.
+
+If the wiki runs at `https://example.com/wiki/`, set `public_url: "https://example.com"` and `base_path: "/wiki"` under `server`. Register `https://example.com/wiki/api/oidc/callback` with the provider and open `/wiki/login`. Forward the `/wiki` prefix unchanged through your proxy.
+
+### Trusted-proxy SSO
+
+Use this method when a gateway such as Traefik with Authelia already authenticates requests.
+
+#### 1. Configure your proxy
+
+Have the proxy authenticate wiki requests and forward these verified headers:
+
+- `Remote-User`: the authenticated username.
+- `Remote-Groups`: comma-separated group names.
+
+The proxy must replace client-supplied identity headers. Keep the wiki's backend port reachable only from the proxy. In Docker, use a private proxy network without publishing the wiki's port to the host.
+
+For Traefik ForwardAuth, configure `authResponseHeaders` to include `Remote-User` and `Remote-Groups`, and attach that middleware to the wiki router. Your authentication service must return those headers after a successful login.
+
+#### 2. Configure Wiki-Go
+
+Replace `172.18.0.5` with the proxy address Wiki-Go actually sees. Prefer the exact proxy address; trusting a network range also trusts every host in that range.
+
+```yaml
+server:
+    public_url: "https://wiki.example.com"
+    allow_insecure_cookies: false
+    trusted_proxies: ["172.18.0.5"]
+oidc:
+    enabled: false
+sso:
+    enabled: true
+    user_header: "Remote-User"
+    groups_header: "Remote-Groups"
+    group_roles:
+        "wiki-admins": "admin"
+        "wiki-editors": "editor"
+        "wiki-users": "viewer"
+    default_role: ""
+    link_local_users: false
+    logout_url: ""
+```
+
+Restart Wiki-Go and open the wiki through the proxy. After the provider signs you in, Wiki-Go uses the supplied username and groups. For a `/wiki` deployment, also set `server.base_path: "/wiki"` and forward that prefix unchanged.
+
+### Roles and local accounts
+
+The examples allow only users in the listed groups. To admit other authenticated users as viewers, set `default_role: "viewer"`. If several groups match, the highest role wins. External groups also apply to the existing document access rules; group names must match exactly.
+
+Keep `link_local_users: false` to avoid confusing external identities with local accounts that have the same username. A local password session takes precedence over proxy-header sign-in. Use `/login` for local password login, or `/wiki/login` under that base path; the proxy must allow access to your recovery route.
+
+With OIDC, group changes take effect at the next OIDC login; existing sessions can last up to 24 hours. With trusted-proxy SSO, updated groups take effect on requests carrying valid identity headers. Requests without those headers can continue using an existing wiki session until it expires.
+
+### Logout and disabling SSO
+
+Wiki logout normally ends only the wiki session. To also sign out at the provider:
+
+- **OIDC:** set `oidc.logout: true`. If the provider supports standard logout, register `https://wiki.example.com/login` as the post-logout return URL. Otherwise, also set `oidc.logout_url` to the provider's documented logout URL.
+- **Trusted proxy:** set `sso.logout_url` to the provider's documented logout URL. Otherwise, the proxy may sign you straight back in.
+
+Include the base path in provider return URLs when using one. Provider-initiated OIDC logout is not supported.
+
+To disable a method, set its `enabled` value to `false` and restart. Sessions created by that method are revoked; local sessions remain valid. Removing required OIDC settings also makes OIDC inactive.
+
+### Troubleshooting
+
+| Problem | Check |
+| --- | --- |
+| No OIDC sign-in button | OIDC is enabled and issuer, client ID, and secret are set. |
+| OIDC login fails | Provider callback URL, client secret, scopes, and wiki-to-provider connectivity. |
+| Trusted-proxy login does nothing | Proxy address is trusted and verified identity headers reach Wiki-Go. |
+| User is refused | Group mappings, `default_role`, and a possible local username collision. |
+| Login returns 429 | Wait for `Retry-After`; clients sharing an IP share the OIDC login budget. |
+| Login fails after a restart or long wait | Start a fresh OIDC login; pending flows expire and can be evicted at capacity. |
+| Requests return 503 after disabling OIDC | Wiki-Go can write its session store to finish revoking sessions. |
 
 ## Customization
 
