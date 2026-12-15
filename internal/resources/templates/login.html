@@ -51,6 +51,21 @@
             width: 100%;
         }
 
+        .sso-separator {
+            text-align: center;
+            margin: 16px 0 12px;
+            color: var(--text-muted, #888);
+            font-size: 0.9em;
+        }
+
+        a.login-button.sso-button {
+            display: block;
+            box-sizing: border-box;
+            width: 100%;
+            text-align: center;
+            text-decoration: none;
+        }
+
         /* Hide close button on standalone login page */
         .login-dialog .close-dialog {
             display: none;
@@ -64,6 +79,7 @@
                 <i class="fa fa-times"></i>
             </button>
             <h2 class="login-title">{{ .Config.Wiki.Title }}</h2>
+            {{if .SSOError}}<div class="error-message" id="ssoError" style="display: block;">{{t "login.sso_error"}}</div>{{end}}
             <div class="error-message" id="loginError" style="display: none;" data-error-message="{{t "login.error"}}"></div>
             <form class="login-form" id="loginForm">
                 <div class="form-group">
@@ -81,6 +97,10 @@
                 <p>{{t "login.private_notice"}}</p>
                 <button type="submit" class="login-button">{{t "login.button"}}</button>
             </form>
+            {{if .OIDCEnabled}}
+            <div class="sso-separator">{{t "login.sso_or"}}</div>
+            <a class="login-button sso-button" href="{{basePath}}/api/oidc/login?redirect={{.Redirect}}">{{t "login.sso_button"}}</a>
+            {{end}}
         </div>
     </div>
 

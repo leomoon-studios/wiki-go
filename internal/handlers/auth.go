@@ -221,6 +221,15 @@ func LogoutHandler(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(response)
 }
 
+// loginPageData is the data passed to templates/login.html.
+type loginPageData struct {
+	Config      *config.Config
+	Theme       string
+	OIDCEnabled bool   // show the "Sign in with SSO" button
+	SSOError    bool   // the previous SSO attempt failed
+	Redirect    string // wiki-relative destination after login
+}
+
 // LoginPageHandler renders the login page
 func LoginPageHandler(w http.ResponseWriter, r *http.Request) {
 	// If user is already logged in, redirect to home page
@@ -231,12 +240,12 @@ func LoginPageHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Prepare the data for the template
-	data := struct {
-		Config *config.Config
-		Theme  string
-	}{
-		Config: cfg,
-		Theme:  "light", // Default theme
+	data := loginPageData{
+		Config:      cfg,
+		Theme:       "light", // Default theme
+		OIDCEnabled: OIDCEnabled(cfg),
+		SSOError:    r.URL.Query().Get("sso_error") != "",
+		Redirect:    safeRedirect(r.URL.Query().Get("redirect")),
 	}
 
 	// Get theme from cookie if available

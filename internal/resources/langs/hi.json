@@ -168,6 +168,9 @@
   "login.retry_in": "पुनः प्रयास करें",
   "login.logging_in": "लॉग इन हो रहा है...",
   "login.private_notice": "यह विकि निजी है और सामग्री देखने के लिए प्रमाणीकरण आवश्यक है।",
+  "login.sso_button": "Sign in with SSO",
+  "login.sso_or": "or",
+  "login.sso_error": "Single sign-on failed. Please try again or contact an administrator.",
 
   "new_doc.title": "नया दस्तावेज़ बनाएं",
   "new_doc.document_title": "दस्तावेज़ शीर्षक",

@@ -168,6 +168,9 @@
   "login.retry_in": "재시도 시간",
   "login.logging_in": "로그인 중...",
   "login.private_notice": "이 위키는 비공개이며 콘텐츠를 보려면 인증이 필요합니다.",
+  "login.sso_button": "Sign in with SSO",
+  "login.sso_or": "or",
+  "login.sso_error": "Single sign-on failed. Please try again or contact an administrator.",
 
   "new_doc.title": "새 문서 만들기",
   "new_doc.document_title": "문서 제목",

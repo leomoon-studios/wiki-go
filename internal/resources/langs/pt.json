@@ -168,6 +168,9 @@
   "login.retry_in": "tente novamente em",
   "login.logging_in": "Entrando...",
   "login.private_notice": "Esta wiki é privada e requer autenticação para visualizar o conteúdo.",
+  "login.sso_button": "Entrar com SSO",
+  "login.sso_or": "ou",
+  "login.sso_error": "Falha no login único. Tente novamente ou contacte um administrador.",
 
   "new_doc.title": "Criar Novo Documento",
   "new_doc.document_title": "Título do Documento",

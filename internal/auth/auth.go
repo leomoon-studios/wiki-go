@@ -221,13 +221,23 @@ func GetSession(r *http.Request) *Session {
 // the persistent session store. The in-memory map is replaced only after the
 // updated store has been written successfully.
 func RevokeUserSessions(username string) (int, error) {
+	return revokeSessions(func(session Session) bool { return session.Username == username })
+}
+
+// RevokeSourceSessions removes sessions belonging to one external identity
+// source. A failed persistent write leaves the in-memory sessions unchanged.
+func RevokeSourceSessions(source string) (int, error) {
+	return revokeSessions(func(session Session) bool { return session.Source == source })
+}
+
+func revokeSessions(matches func(Session) bool) (int, error) {
 	mu.Lock()
 	defer mu.Unlock()
 
 	updatedSessions := make(map[string]Session, len(sessions))
 	revoked := 0
 	for token, session := range sessions {
-		if session.Username == username {
+		if matches(session) {
 			revoked++
 			continue
 		}

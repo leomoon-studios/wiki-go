@@ -168,6 +168,9 @@
   "login.retry_in": "أعد المحاولة بعد",
   "login.logging_in": "جارٍ تسجيل الدخول...",
   "login.private_notice": "هذا الويكي خاص ويتطلب المصادقة لعرض المحتوى.",
+  "login.sso_button": "Sign in with SSO",
+  "login.sso_or": "or",
+  "login.sso_error": "Single sign-on failed. Please try again or contact an administrator.",
 
   "new_doc.title": "إنشاء مستند جديد",
   "new_doc.document_title": "عنوان المستند",

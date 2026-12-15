@@ -168,6 +168,9 @@
   "login.retry_in": "zkuste znovu za",
   "login.logging_in": "Přihlašování...",
   "login.private_notice": "Tato wiki je soukromá a pro zobrazení obsahu vyžaduje přihlášení.",
+  "login.sso_button": "Sign in with SSO",
+  "login.sso_or": "or",
+  "login.sso_error": "Single sign-on failed. Please try again or contact an administrator.",
 
   "new_doc.title": "Vytvořit nový dokument",
   "new_doc.document_title": "Název dokumentu",

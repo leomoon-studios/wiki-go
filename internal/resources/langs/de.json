@@ -168,6 +168,9 @@
   "login.retry_in": "erneut versuchen in",
   "login.logging_in": "Anmeldung...",
   "login.private_notice": "Dieses Wiki ist privat und erfordert eine Authentifizierung zum Anzeigen von Inhalten.",
+  "login.sso_button": "Mit SSO anmelden",
+  "login.sso_or": "oder",
+  "login.sso_error": "Single-Sign-On fehlgeschlagen. Bitte erneut versuchen oder Administrator kontaktieren.",
 
   "new_doc.title": "Neues Dokument erstellen",
   "new_doc.document_title": "Dokumenttitel",

@@ -168,6 +168,9 @@
   "login.retry_in": "تلاش مجدد در",
   "login.logging_in": "در حال ورود...",
   "login.private_notice": "این ویکی خصوصی است و برای مشاهده محتوا نیاز به احراز هویت دارد.",
+  "login.sso_button": "Sign in with SSO",
+  "login.sso_or": "or",
+  "login.sso_error": "Single sign-on failed. Please try again or contact an administrator.",
 
   "new_doc.title": "ایجاد سند جدید",
   "new_doc.document_title": "عنوان سند",

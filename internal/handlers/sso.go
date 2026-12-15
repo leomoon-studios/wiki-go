@@ -9,6 +9,7 @@ import (
 	"unicode"
 
 	"wiki-go/internal/auth"
+	"wiki-go/internal/basepath"
 	"wiki-go/internal/config"
 	"wiki-go/internal/logger"
 	"wiki-go/internal/roles"
@@ -40,6 +41,30 @@ func ssoActive(c *config.Config) bool {
 func SSOMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !ssoActive(cfg) {
+			existing := auth.GetSession(r)
+			_, err := auth.RevokeSourceSessions(ssoSource)
+			if existing != nil && existing.Source == ssoSource {
+				cookieConfig := cfg
+				if cookieConfig == nil {
+					cookieConfig = &config.Config{}
+				}
+				auth.ClearSessionCookies(w, cookieConfig)
+				removeSessionCookies(r)
+				if err != nil {
+					logger.Error("SSO: failed to revoke inactive source sessions: %v", err)
+					http.Error(w, "Authentication temporarily unavailable", http.StatusServiceUnavailable)
+					return
+				}
+			} else if err != nil {
+				logger.Error("SSO: failed to revoke inactive source sessions: %v", err)
+			}
+			next.ServeHTTP(w, r)
+			return
+		}
+		// Local password authentication must be reachable before any SSO
+		// provisioning decision. This middleware wraps the router, so match
+		// the exact public endpoints before the router removes the base path.
+		if r.URL.Path == basepath.URL("/login") || r.URL.Path == basepath.URL("/api/login") {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -100,6 +125,18 @@ func SSOMiddleware(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// removeSessionCookies prevents downstream handlers from reusing a rejected
+// token, including when revocation could not be persisted. Keep other cookies.
+func removeSessionCookies(r *http.Request) {
+	cookies := r.Cookies()
+	r.Header.Del("Cookie")
+	for _, cookie := range cookies {
+		if cookie.Name != "session_token" && cookie.Name != "session_user" {
+			r.AddCookie(cookie)
+		}
+	}
 }
 
 // adoptSessionCookie makes the session just created for w visible to the rest

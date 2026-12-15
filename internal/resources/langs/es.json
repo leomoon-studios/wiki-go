@@ -168,6 +168,9 @@
   "login.retry_in": "reintentar en",
   "login.logging_in": "Iniciando sesión...",
   "login.private_notice": "Este wiki es privado y requiere autenticación para ver el contenido.",
+  "login.sso_button": "Iniciar sesión con SSO",
+  "login.sso_or": "o",
+  "login.sso_error": "Error en el inicio de sesión único. Inténtalo de nuevo o contacta con un administrador.",
 
   "new_doc.title": "Crear Nuevo Documento",
   "new_doc.document_title": "Título del Documento",

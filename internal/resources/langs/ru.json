@@ -168,6 +168,9 @@
   "login.retry_in": "повторите через",
   "login.logging_in": "Вход...",
   "login.private_notice": "Эта вики является закрытой и требует аутентификации для просмотра содержимого.",
+  "login.sso_button": "Sign in with SSO",
+  "login.sso_or": "or",
+  "login.sso_error": "Single sign-on failed. Please try again or contact an administrator.",
 
   "new_doc.title": "Создать новый документ",
   "new_doc.document_title": "Заголовок документа",

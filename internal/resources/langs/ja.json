@@ -168,6 +168,9 @@
   "login.retry_in": "再試行まで",
   "login.logging_in": "ログイン中...",
   "login.private_notice": "このWikiはプライベートであり、コンテンツを表示するには認証が必要です。",
+  "login.sso_button": "Sign in with SSO",
+  "login.sso_or": "or",
+  "login.sso_error": "Single sign-on failed. Please try again or contact an administrator.",
 
   "new_doc.title": "新規文書を作成",
   "new_doc.document_title": "文書タイトル",

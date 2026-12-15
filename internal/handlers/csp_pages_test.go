@@ -89,10 +89,7 @@ func TestLoginTemplateUsesExternalScripts(t *testing.T) {
 	}
 	cfg := &config.Config{}
 	cfg.Wiki.Title = `Wiki "><script>alert(1)</script>`
-	data := struct {
-		Config *config.Config
-		Theme  string
-	}{Config: cfg, Theme: "light"}
+	data := loginPageData{Config: cfg, Theme: "light", OIDCEnabled: true, SSOError: true, Redirect: "/a b?x=1&y=<2>"}
 
 	var output bytes.Buffer
 	if err := tmpl.ExecuteTemplate(&output, "login.html", data); err != nil {
@@ -103,6 +100,9 @@ func TestLoginTemplateUsesExternalScripts(t *testing.T) {
 		if !strings.Contains(html, script) {
 			t.Errorf("login page is missing external script %q", script)
 		}
+	}
+	if !strings.Contains(html, "/api/oidc/login?redirect=") || strings.Contains(html, "y=<2>") {
+		t.Errorf("SSO button missing or its redirect is not escaped:\n%s", html)
 	}
 	assertNoInlineJavaScript(t, html)
 }

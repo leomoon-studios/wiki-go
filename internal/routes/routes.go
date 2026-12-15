@@ -332,6 +332,8 @@ func SetupRoutes(cfg *config.Config) {
 	mux.HandleFunc("/api/login", handlers.LoginHandler)
 	mux.HandleFunc("/api/check-auth", handlers.CheckAuthHandler)
 	mux.HandleFunc("/api/logout", handlers.LogoutHandler)
+	mux.HandleFunc("/api/oidc/login", handlers.OIDCLoginHandler)
+	mux.HandleFunc("/api/oidc/callback", handlers.OIDCCallbackHandler)
 	mux.HandleFunc("/api/password", handlers.PasswordHandler)
 	mux.HandleFunc("/api/check-default-password", handlers.CheckDefaultPasswordHandler)
 	mux.HandleFunc("/api/document/create", handlers.CreateDocumentHandler)
