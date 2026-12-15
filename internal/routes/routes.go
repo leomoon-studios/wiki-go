@@ -508,7 +508,7 @@ func SetupRoutes(cfg *config.Config) {
 	})
 
 	// Apply middleware to all routes
-	handler := CSPMiddleware(mux)
+	handler := CSPMiddleware(handlers.SSOMiddleware(mux))
 
 	// wikiMux removes the base path only after routing, so automatic redirects
 	// include the base path while application handlers see wiki-relative paths.
