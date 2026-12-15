@@ -2,8 +2,11 @@ package handlers
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"wiki-go/internal/auth"
@@ -190,5 +193,87 @@ func TestSSOLogoutRedirect(t *testing.T) {
 	_ = json.Unmarshal(w.Body.Bytes(), &body)
 	if body["redirect"] != cfg.SSO.LogoutURL {
 		t.Fatalf("body = %v", body)
+	}
+}
+
+func TestSSOInactiveRevokesPersistedSessions(t *testing.T) {
+	for _, emptyHeader := range []bool{false, true} {
+		for _, failWrite := range []bool{false, true} {
+			t.Run(fmt.Sprintf("emptyHeader=%v/failWrite=%v", emptyHeader, failWrite), func(t *testing.T) {
+				ssoFixture(t, nil)
+				storePath := filepath.Join(t.TempDir(), "sessions.json")
+				if err := auth.InitSessionStore(storePath); err != nil {
+					t.Fatal(err)
+				}
+				var cookies []*http.Cookie
+				for _, opts := range []auth.SessionOptions{
+					{Username: "alice", Role: config.RoleAdmin, Source: "sso"},
+					{Username: "bob", Role: config.RoleAdmin, Source: "sso"},
+					{Username: "localadmin", Role: config.RoleAdmin},
+					{Username: "other", Role: config.RoleAdmin, Source: "oidc"},
+				} {
+					w := httptest.NewRecorder()
+					if err := auth.CreateSessionWithOptions(w, opts, cfg); err != nil {
+						t.Fatal(err)
+					}
+					cookies = append(cookies, sessionCookie(w.Result().Cookies()))
+				}
+				if err := auth.InitSessionStore(storePath); err != nil {
+					t.Fatal(err)
+				}
+				if emptyHeader {
+					cfg.SSO.UserHeader = ""
+				} else {
+					cfg.SSO.Enabled = false
+				}
+				if failWrite {
+					if err := os.Mkdir(storePath+".tmp", 0700); err != nil {
+						t.Fatal(err)
+					}
+				}
+				for i, cookie := range cookies {
+					out := throughSSO(proxyAddr, nil, cookie)
+					if i < 2 {
+						if out.session != nil {
+							t.Fatal("inactive SSO authenticated a persisted SSO session")
+						}
+						want := http.StatusOK
+						if failWrite {
+							want = http.StatusServiceUnavailable
+						}
+						if out.status != want {
+							t.Fatalf("status=%d want=%d", out.status, want)
+						}
+					} else if out.status != http.StatusOK || out.session == nil {
+						t.Fatal("unrelated identity source denied")
+					}
+					if i == 0 {
+						for _, name := range []string{"session_token", "session_user"} {
+							found := false
+							for _, c := range out.cookies {
+								if c.Name == name && c.MaxAge < 0 {
+									found = true
+								}
+							}
+							if !found {
+								t.Fatalf("did not expire %s", name)
+							}
+						}
+					}
+				}
+				if !failWrite {
+					if err := auth.InitSessionStore(storePath); err != nil {
+						t.Fatal(err)
+					}
+					for _, c := range cookies[:2] {
+						r := httptest.NewRequest(http.MethodGet, "/", nil)
+						r.AddCookie(c)
+						if auth.GetSession(r) != nil {
+							t.Fatal("revoked SSO session returned after reload")
+						}
+					}
+				}
+			})
+		}
 	}
 }

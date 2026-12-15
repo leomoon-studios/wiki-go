@@ -80,6 +80,8 @@ Roles are checked on every request: if a user's groups change in Authelia, the
 wiki role follows immediately, and a different user on the same browser gets a
 new session.
 
+Disabling header SSO (`sso.enabled: false` or an empty `sso.user_header`) revokes stored header-SSO sessions on the next request, including sessions restored after a restart. A presented SSO cookie is expired and cannot authorize that request. If revocation cannot be saved, requests presenting an SSO session fail closed until the store is writable. Local password sessions and sessions from other identity sources remain valid.
+
 ## 4. Simultaneous logout
 
 The proxy keeps authenticating the user as long as the Authelia session lives.

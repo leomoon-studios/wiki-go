@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -105,6 +106,76 @@ func TestCheckAccessCanonicalizesBeforeRuleMatching(t *testing.T) {
 			_, got := CheckAccess(request, cfg)
 			if got != test.want {
 				t.Fatalf("CheckAccess(%q) = %t, want %t", test.path, got, test.want)
+			}
+		})
+	}
+}
+
+func TestRevokeSourceSessions(t *testing.T) {
+	for _, failWrite := range []bool{false, true} {
+		t.Run(fmt.Sprint("failWrite=", failWrite), func(t *testing.T) {
+			storePath := filepath.Join(t.TempDir(), "sessions.json")
+			if err := InitSessionStore(storePath); err != nil {
+				t.Fatal(err)
+			}
+			cfg := &config.Config{}
+			var cookies []*http.Cookie
+			for _, opts := range []SessionOptions{
+				{Username: "alice", Role: config.RoleAdmin, Source: "sso"},
+				{Username: "bob", Role: config.RoleEditor, Source: "sso"},
+				{Username: "alice", Role: config.RoleAdmin},
+				{Username: "bob", Role: config.RoleViewer, Source: "oidc"},
+			} {
+				w := httptest.NewRecorder()
+				if err := CreateSessionWithOptions(w, opts, cfg); err != nil {
+					t.Fatal(err)
+				}
+				for _, c := range w.Result().Cookies() {
+					if c.Name == "session_token" {
+						cookies = append(cookies, c)
+					}
+				}
+			}
+			if err := InitSessionStore(storePath); err != nil {
+				t.Fatal(err)
+			}
+			if failWrite {
+				if err := os.Mkdir(storePath+".tmp", 0700); err != nil {
+					t.Fatal(err)
+				}
+			}
+			n, err := RevokeSourceSessions("sso")
+			if failWrite {
+				if err == nil || n != 0 {
+					t.Fatal("failed persistence must report failure")
+				}
+			} else if err != nil || n != 2 {
+				t.Fatalf("revoked=%d err=%v", n, err)
+			}
+			for i, c := range cookies {
+				wantPresent := failWrite || i >= 2
+				if (sessionForCookie(c) != nil) != wantPresent {
+					t.Fatalf("unexpected in-memory session %d", i)
+				}
+			}
+			persisted, err := NewSessionStore(storePath).LoadSessions()
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := 2
+			if failWrite {
+				want = 4
+			}
+			if len(persisted) != want {
+				t.Fatalf("persisted sessions=%d want=%d", len(persisted), want)
+			}
+			if err := InitSessionStore(storePath); err != nil {
+				t.Fatal(err)
+			}
+			for i, c := range cookies {
+				if (sessionForCookie(c) != nil) != (failWrite || i >= 2) {
+					t.Fatalf("unexpected reloaded session %d", i)
+				}
 			}
 		})
 	}
