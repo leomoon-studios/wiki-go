@@ -11,6 +11,9 @@ var cfg *config.Config
 // InitHandlers initializes the handlers with the given configuration
 func InitHandlers(config *config.Config) {
 	cfg = config
+	if err := revokeInactiveOIDC(); err != nil {
+		logger.Error("OIDC: cannot revoke inactive sessions at initialization: %v", err)
+	}
 
 	// Initialize i18n package
 	if err := i18n.Initialize(cfg); err != nil {

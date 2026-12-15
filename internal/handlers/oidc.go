@@ -274,6 +274,10 @@ func OIDCCallbackHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !OIDCEnabled(cfg) {
+		oidcFailure(w, r)
+		return
+	}
 	opts := auth.SessionOptions{Username: username, Role: role, Groups: groups, Source: oidcSource}
 	if cfg.OIDC.Logout && cfg.OIDC.LogoutURL == "" {
 		// Only keep the ID token when it is needed as id_token_hint at logout.
