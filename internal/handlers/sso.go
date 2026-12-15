@@ -9,6 +9,7 @@ import (
 	"unicode"
 
 	"wiki-go/internal/auth"
+	"wiki-go/internal/basepath"
 	"wiki-go/internal/config"
 	"wiki-go/internal/logger"
 	"wiki-go/internal/roles"
@@ -61,9 +62,9 @@ func SSOMiddleware(next http.Handler) http.Handler {
 			return
 		}
 		// Local password authentication must be reachable before any SSO
-		// provisioning decision. Match only the exact wiki-relative endpoints;
-		// base-path routing has already removed the deployment prefix.
-		if r.URL.Path == "/login" || r.URL.Path == "/api/login" {
+		// provisioning decision. This middleware wraps the router, so match
+		// the exact public endpoints before the router removes the base path.
+		if r.URL.Path == basepath.URL("/login") || r.URL.Path == basepath.URL("/api/login") {
 			next.ServeHTTP(w, r)
 			return
 		}
