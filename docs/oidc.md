@@ -154,3 +154,21 @@ the Wiki-Go log (`[WARN] OIDC: …`):
 | `name collides with a local user` | See `link_local_users`. |
 | `callback with missing or mismatched state` | Cookies blocked, or `allow_insecure_cookies` is needed on plain HTTP. |
 | `OIDC logout is enabled but the provider has no end_session_endpoint` | Set `oidc.logout_url`. |
+
+## Session lifetime and disabling OIDC
+
+While OIDC is enabled, provider group changes still take effect at the next OIDC login; an existing wiki session can last up to 24 hours. Provider-initiated logout remains unsupported. Disabling OIDC revokes only sessions created by OIDC, including persisted sessions restored after restart. Local password sessions and trusted-header SSO sessions remain valid, even when they share a username with an OIDC identity.
+
+An incomplete configuration is also inactive: removing the issuer, client ID, or effective client secret, including `WIKIGO_OIDC_CLIENT_SECRET` when no file secret remains, revokes OIDC sessions. Cleanup runs at handler initialization and on requests while inactive. Presented OIDC cookies are expired and removed before authorization. If revocation cannot be written to the session store, requests presenting an OIDC session receive 503 until persistence recovers; unrelated sessions remain usable. Pending OIDC logins observed during disablement are discarded, so re-enabling requires a fresh login.
+
+## Login admission and retries
+
+OIDC login starts use a separate per-client token bucket: a burst of ten starts, refilling one start every ten seconds. Each client can have at most ten pending flows. Client IPs follow the existing trusted-proxy rules; arbitrary forwarding headers from untrusted peers cannot bypass the limit. Clients sharing a NAT address share this budget. Rejected starts return 429 with `Retry-After`, without issuing a new state cookie or redirecting to the provider. Password-login failure banning is unchanged.
+
+The pending-flow store retains at most 2,000 entries for up to ten minutes. Starting another flow with an existing state cookie replaces that browser's previous pending flow. At global capacity, an admitted start evicts the oldest pending flow. A user returning from an evicted flow sees the normal SSO failure and must retry. This permits recovery after a finite fill without silently issuing an untracked flow, but does not guarantee availability during sustained distributed overload. Limiter bookkeeping is also bounded; if all client slots are active, a new client must retry after capacity becomes available. Pending flows are in memory and are lost on process restart; deployment across multiple application processes requires routing a flow back to the process that started it.
+
+## Return destinations under a base path
+
+The login page accepts a public same-site return URI, such as `/wiki/guide?x=1` when `server.base_path` is `/wiki`. Internally generated login links mark already wiki-relative targets with `redirect_scope=wiki`, preserving local password login and documents whose names repeat a mount segment. The rendered SSO link and direct `/api/oidc/login?redirect=...` calls use wiki-relative destinations: `redirect=/guide?x=1` returns to `/wiki/guide?x=1`, while `redirect=/wiki/guide` intentionally returns to the distinct document `/wiki/wiki/guide`.
+
+The callback adds the configured base path once. Queries, safe escaped document names, and explicitly supplied fragments are preserved. Outside-mount public return URIs, external destinations, control characters, backslashes, and dot-segment paths fall back to the wiki root. Keep callback and post-logout redirect URIs registered with the provider consistent with `public_url` and `base_path`.
