@@ -6,17 +6,24 @@ Configuration is stored in `data/config.yaml` and will be created automatically 
 
 ```yaml
 server:
-    host: 0.0.0.0
+    host: "0.0.0.0"
     port: 8080
+    # Public origin used for sitemap links and the browser search provider, for example https://wiki.example.com.
+    public_url: ""
+    # Serve the wiki from a URL subdirectory, for example "/wiki" for https://example.com/wiki/.
+    # Leave empty to serve from the root of the host. A reverse proxy must forward the
+    # subdirectory unchanged (do not strip it). Changing this requires a restart.
+    base_path: ""
     # When set to true, allows cookies to be sent over non-HTTPS connections.
     # WARNING: Only enable this in trusted environments like a homelab
     # where HTTPS is not available. This reduces security by allowing
     # cookies to be transmitted in plain text.
     allow_insecure_cookies: true
-    # Forwarded client-IP headers are ignored unless the direct proxy is listed.
-    # Entries may be exact IP addresses or CIDR networks.
+    # Trust X-Forwarded-For and X-Real-IP only when the direct connection
+    # comes from one of these proxy IP addresses or CIDR networks.
+    # Leave empty when Wiki-Go is not behind a reverse proxy.
     # Standalone Nginx using proxy_pass http://127.0.0.1:PORT: ["127.0.0.1"]
-    trusted_proxies: []
+    trusted_proxies: [""]
     # Enable native TLS. When true, application will run over HTTPS using the
     # supplied certificate and key paths.
     ssl: false
@@ -63,6 +70,12 @@ users:
       role: admin
 access_rules:
 ```
+
+## Single Sign-On
+
+Wiki-Go supports [OpenID Connect and trusted-proxy single sign-on](/1-get-started/03-configuration/single-sign-on). OpenID Connect adds a **Sign in with SSO** button and authenticates through your identity provider; trusted-proxy SSO accepts verified identity headers from an authentication gateway. Both methods support group-to-role mapping and the existing document access rules, while keeping local password accounts available.
+
+See the [OpenID Connect setup guide](/1-get-started/03-configuration/single-sign-on/openid-connect) or the [Trusted-Proxy SSO setup guide](/1-get-started/03-configuration/single-sign-on/trusted-proxy) for configuration, proxy requirements, logout behavior, and troubleshooting.
 
 ## Customization
 

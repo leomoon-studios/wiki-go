@@ -1,5 +1,24 @@
 # Changelog
 
+## [v1.10.0](https://github.com/leomoon-studios/wiki-go/releases/tag/v1.10.0) (2026-12-14)
+
+- doc: add more documetantion for sso ([1d2385e](https://github.com/leomoon-studios/wiki-go/commit/1d2385e77839f2c38e54af047d5da4644db02dd4))
+- test: validate integrated OIDC fixes and document retry behavior ([4d1ed27](https://github.com/leomoon-studios/wiki-go/commit/4d1ed272b23d9d4c306c5cdf95f0f3b29f6d5938))
+- fix: distinguish public and wiki-relative OIDC return targets ([63512cf](https://github.com/leomoon-studios/wiki-go/commit/63512cf2ac3fdaa80bf5c3a970cce1e0d010c9b8))
+- fix: bound OIDC login admission and recover flow capacity ([920945a](https://github.com/leomoon-studios/wiki-go/commit/920945a3aa22bd90c280be4109feb5c9c12e6c80))
+- fix: revoke inactive OIDC sessions before authentication ([d78ac5c](https://github.com/leomoon-studios/wiki-go/commit/d78ac5c06e9de93f55dd3e24808f17f13e82254f))
+- Merge pull request #199 from pzac66/feature/oidc ([27927f5](https://github.com/leomoon-studios/wiki-go/commit/27927f53310a4a5ef671caa4cc80f9136c99f282))
+- Merge master into OIDC extension and preserve header SSO fixes ([d99e625](https://github.com/leomoon-studios/wiki-go/commit/d99e6251adc5a14d5a724619b895ca94eb10d403))
+- test: verify SSO revocation and password fallback through routes ([0f6699a](https://github.com/leomoon-studios/wiki-go/commit/0f6699ab41edc3f8b6585ad2b5123a6c6766ecea))
+- fix: keep local password login reachable with header SSO ([6df3902](https://github.com/leomoon-studios/wiki-go/commit/6df3902342595f8e2461bd9c7c129c8c998aed2e))
+- fix: revoke header SSO sessions when authentication is disabled ([8465e94](https://github.com/leomoon-studios/wiki-go/commit/8465e9444f4c37836d9ec84d286cf6d13719faab))
+- Merge pull request #200 from pzac66/feature/sso-headers ([f9ac490](https://github.com/leomoon-studios/wiki-go/commit/f9ac490c1e82ac36818ae4de785817bd25bab28b))
+- feat(auth): add optional OpenID Connect login ([da9fb2e](https://github.com/leomoon-studios/wiki-go/commit/da9fb2e091ad99510f2148b64fe4fe4042aa9167))
+- refactor(auth): session source, logout redirect hook and config sections ([e471897](https://github.com/leomoon-studios/wiki-go/commit/e4718973d5ccc8e883b24c3786434312205d9cb4))
+- feat(auth): add optional SSO through trusted-proxy identity headers ([45d1568](https://github.com/leomoon-studios/wiki-go/commit/45d1568ca4d967992d57d4d8d84c8654d41ab256))
+- refactor(auth): session source, logout redirect hook and config sections ([ef5e93a](https://github.com/leomoon-studios/wiki-go/commit/ef5e93a28c162fdf463894491c9ccb7e27c2613b))
+- docs: link security advisories instead of duplicating reports ([436868f](https://github.com/leomoon-studios/wiki-go/commit/436868fb25f998f7ec1719b24eb010468d868383))
+
 ## [v1.9.7](https://github.com/leomoon-studios/wiki-go/releases/tag/v1.9.7) (2026-11-26)
 
 - test: validate Windows path authorization across full suites ([6493579](https://github.com/leomoon-studios/wiki-go/commit/6493579182f923fb3fa06961818c2d0c974e2669))
