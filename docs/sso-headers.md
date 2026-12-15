@@ -80,6 +80,8 @@ Roles are checked on every request: if a user's groups change in Authelia, the
 wiki role follows immediately, and a different user on the same browser gets a
 new session.
 
+The local `/login` page and `/api/login` password endpoint remain reachable even when the proxy identity collides with a local username or has no allowed role. Under a configured base path, these endpoints use that prefix (for example `/wiki/login`). Password login always verifies the local account's credentials and takes its role and groups from the local configuration; proxy headers cannot authenticate through these endpoints. Other routes still apply the SSO role and name-collision checks, and the trusted-proxy and network-isolation requirements remain in force.
+
 Disabling header SSO (`sso.enabled: false` or an empty `sso.user_header`) revokes stored header-SSO sessions on the next request, including sessions restored after a restart. A presented SSO cookie is expired and cannot authorize that request. If revocation cannot be saved, requests presenting an SSO session fail closed until the store is writable. Local password sessions and sessions from other identity sources remain valid.
 
 ## 4. Simultaneous logout

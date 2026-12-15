@@ -60,6 +60,13 @@ func SSOMiddleware(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
+		// Local password authentication must be reachable before any SSO
+		// provisioning decision. Match only the exact wiki-relative endpoints;
+		// base-path routing has already removed the deployment prefix.
+		if r.URL.Path == "/login" || r.URL.Path == "/api/login" {
+			next.ServeHTTP(w, r)
+			return
+		}
 		ssoWarnOnce.Do(warnSSOMisconfiguration)
 
 		rawUser := r.Header.Get(cfg.SSO.UserHeader)

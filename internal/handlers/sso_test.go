@@ -7,7 +7,10 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
+	"wiki-go/internal/crypto"
 
 	"wiki-go/internal/auth"
 	"wiki-go/internal/config"
@@ -275,5 +278,86 @@ func TestSSOInactiveRevokesPersistedSessions(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+func TestSSOLocalPasswordFallback(t *testing.T) {
+	for _, collision := range []bool{false, true} {
+		t.Run(fmt.Sprint("collision=", collision), func(t *testing.T) {
+			ssoFixture(t, nil)
+			if err := auth.InitSessionStore(filepath.Join(t.TempDir(), "sessions.json")); err != nil {
+				t.Fatal(err)
+			}
+			hash, err := crypto.HashPassword("local-secret", 4)
+			if err != nil {
+				t.Fatal(err)
+			}
+			cfg.Users = []config.User{{Username: "localadmin", Password: hash, Role: config.RoleEditor, Groups: []string{"local-group"}}}
+			cfg.SSO.DefaultRole = ""
+			previousBan := loginBan
+			loginBan = nil
+			t.Cleanup(func() { loginBan = previousBan })
+			user, groups := "unmapped", "other"
+			if collision {
+				user, groups = "localadmin", "wiki-admins"
+			}
+			request := func(path, password string, cookie *http.Cookie) *httptest.ResponseRecorder {
+				t.Helper()
+				method, body := http.MethodGet, ""
+				if path == "/api/login" {
+					method, body = http.MethodPost, `{"username":"localadmin","password":"`+password+`"}`
+				}
+				r := httptest.NewRequest(method, path, strings.NewReader(body))
+				r.RemoteAddr = proxyAddr
+				r.Header.Set("Remote-User", user)
+				r.Header.Set("Remote-Groups", groups)
+				if cookie != nil {
+					r.AddCookie(cookie)
+				}
+				h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					switch r.URL.Path {
+					case "/login":
+						LoginPageHandler(w, r)
+					case "/api/login":
+						LoginHandler(w, r)
+					default:
+						w.WriteHeader(http.StatusOK)
+					}
+				})
+				w := httptest.NewRecorder()
+				SSOMiddleware(h).ServeHTTP(w, r)
+				return w
+			}
+			page := request("/login", "", nil)
+			if page.Code != http.StatusOK || !strings.Contains(page.Body.String(), "password") {
+				t.Fatalf("login page status=%d", page.Code)
+			}
+			bad := request("/api/login", "wrong", nil)
+			if bad.Code != http.StatusUnauthorized || sessionCookie(bad.Result().Cookies()) != nil {
+				t.Fatal("invalid password authenticated")
+			}
+			good := request("/api/login", "local-secret", nil)
+			cookie := sessionCookie(good.Result().Cookies())
+			if good.Code != http.StatusOK || cookie == nil {
+				t.Fatalf("password login status=%d", good.Code)
+			}
+			r := httptest.NewRequest(http.MethodGet, "/", nil)
+			r.AddCookie(cookie)
+			s := auth.GetSession(r)
+			if s == nil || s.Username != "localadmin" || s.Role != config.RoleEditor || s.Source != "" || !slices.Equal(s.Groups, []string{"local-group"}) {
+				t.Fatalf("incorrect local session: %+v", s)
+			}
+			if got := request("/login", "", cookie).Code; got != http.StatusSeeOther {
+				t.Fatalf("existing local login status=%d", got)
+			}
+			for _, path := range []string{"/api/check-auth", "/login/extra", "/api/login-extra", "/api/login/"} {
+				if got := request(path, "", nil).Code; got != http.StatusForbidden {
+					t.Errorf("SSO denial bypassed for %s: %d", path, got)
+				}
+			}
+			if got := request("/api/check-auth", "", cookie).Code; got != http.StatusOK {
+				t.Fatalf("existing local session denied: %d", got)
+			}
+		})
 	}
 }
