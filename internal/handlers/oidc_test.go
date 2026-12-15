@@ -45,6 +45,8 @@ func oidcFixture(t *testing.T, mutate func(*config.Config)) (*oidctest.Provider,
 	oidcMu.Lock()
 	oidcClients = map[string]*oidc.Client{}
 	oidcFlows = map[string]oidcFlow{}
+	oidcAdmissions = map[string]oidcAdmission{}
+	oidcFlowSequence = 0
 	oidcMu.Unlock()
 	t.Cleanup(func() { cfg = previous })
 	return p, c

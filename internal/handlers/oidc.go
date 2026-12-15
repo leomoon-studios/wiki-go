@@ -4,6 +4,7 @@ import (
 	"crypto/subtle"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -33,6 +34,8 @@ type oidcFlow struct {
 	verifier string
 	redirect string
 	expires  time.Time
+	client   string
+	order    uint64
 }
 
 var (
@@ -98,32 +101,6 @@ func safeRedirect(dest string) string {
 	return dest
 }
 
-func storeOIDCFlow(state string, f oidcFlow) {
-	oidcMu.Lock()
-	defer oidcMu.Unlock()
-	now := time.Now()
-	for k, v := range oidcFlows {
-		if now.After(v.expires) {
-			delete(oidcFlows, k)
-		}
-	}
-	if len(oidcFlows) >= oidcMaxFlows {
-		return
-	}
-	oidcFlows[state] = f
-}
-
-func takeOIDCFlow(state string) (oidcFlow, bool) {
-	oidcMu.Lock()
-	defer oidcMu.Unlock()
-	f, ok := oidcFlows[state]
-	delete(oidcFlows, state)
-	if !ok || time.Now().After(f.expires) {
-		return oidcFlow{}, false
-	}
-	return f, true
-}
-
 func setOIDCStateCookie(w http.ResponseWriter, value string, maxAge int) {
 	http.SetCookie(w, &http.Cookie{
 		Name:     oidcStateCookie,
@@ -155,6 +132,13 @@ func OIDCLoginHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	clientAddr := clientIP(r, cfg)
+	if ok, retry := allowOIDCStart(clientAddr, time.Now()); !ok {
+		w.Header().Set("Retry-After", strconv.Itoa(retry))
+		http.Error(w, "Too many authentication attempts", http.StatusTooManyRequests)
+		return
+	}
+
 	redirectURI, err := oidcRedirectURI(r, cfg)
 	if err != nil {
 		logger.Error("OIDC: cannot determine redirect URI: %v", err)
@@ -175,12 +159,21 @@ func OIDCLoginHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	storeOIDCFlow(state, oidcFlow{
+	previous := ""
+	if cookie, err := r.Cookie(oidcStateCookie); err == nil {
+		previous = cookie.Value
+	}
+	if !storeOIDCFlow(state, oidcFlow{
 		nonce:    nonce,
 		verifier: verifier,
 		redirect: safeRedirect(r.URL.Query().Get("redirect")),
 		expires:  time.Now().Add(oidcFlowTTL),
-	})
+		client:   clientAddr,
+	}, previous, time.Now()) {
+		w.Header().Set("Retry-After", "10")
+		http.Error(w, "Too many pending authentication attempts", http.StatusTooManyRequests)
+		return
+	}
 	setOIDCStateCookie(w, state, int(oidcFlowTTL.Seconds()))
 	http.Redirect(w, r, authURL, http.StatusFound)
 }

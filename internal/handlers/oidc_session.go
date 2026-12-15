@@ -15,6 +15,7 @@ func revokeInactiveOIDC() error {
 	}
 	oidcMu.Lock()
 	clear(oidcFlows)
+	clear(oidcAdmissions)
 	oidcMu.Unlock()
 	_, err := auth.RevokeSourceSessions(oidcSource)
 	return err
