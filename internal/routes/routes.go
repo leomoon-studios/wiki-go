@@ -494,8 +494,7 @@ func SetupRoutes(cfg *config.Config) {
 			} else {
 				logger.Warn("Access denied for user %s on path %s", session.Username, r.URL.Path)
 			}
-			q := url.QueryEscape(target)
-			http.Redirect(w, r, basepath.URL("/login?redirect="+q), http.StatusSeeOther)
+			http.Redirect(w, r, handlers.LoginRedirectURL(target), http.StatusSeeOther)
 			return
 		}
 

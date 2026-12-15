@@ -98,7 +98,56 @@ func safeRedirect(dest string) string {
 	if err != nil || u.Scheme != "" || u.Host != "" {
 		return "/"
 	}
+	// Browsers normalize dot segments and backslashes before navigation.
+	// Validate the decoded path too, so escaped spellings cannot leave the mount.
+	if strings.Contains(u.Path, "\\") || strings.HasPrefix(u.Path, "//") {
+		return "/"
+	}
+	for _, ch := range u.Path {
+		if ch < 0x20 || ch == 0x7f {
+			return "/"
+		}
+	}
+	for _, segment := range strings.Split(u.Path, "/") {
+		if segment == "." || segment == ".." {
+			return "/"
+		}
+	}
 	return dest
+}
+
+// oidcLoginDestination converts a public return URI from the login page into
+// the wiki-relative contract consumed by the OIDC login endpoint.
+func oidcLoginDestination(dest string) string {
+	dest = safeRedirect(dest)
+	u, err := url.Parse(dest)
+	if err != nil {
+		return "/"
+	}
+	base := basepath.Get()
+	if base == "" {
+		return dest
+	}
+	if u.Path == base {
+		u.Path, u.RawPath = "/", ""
+	} else if rest, ok := strings.CutPrefix(u.Path, base+"/"); ok {
+		// Consume the decoded mount prefix in its escaped spelling. A slash
+		// inside the prefix may itself be escaped; do not split raw segments.
+		escaped := u.EscapedPath()
+		offset := 0
+		for decoded := 0; decoded < len(base)+1; decoded++ {
+			if escaped[offset] == '%' {
+				offset += 3
+			} else {
+				offset++
+			}
+		}
+		u.Path = "/" + rest
+		u.RawPath = "/" + escaped[offset:]
+	} else {
+		return "/"
+	}
+	return safeRedirect(u.String())
 }
 
 func setOIDCStateCookie(w http.ResponseWriter, value string, maxAge int) {
@@ -325,4 +374,14 @@ func oidcLogoutRedirect(r *http.Request, s *auth.Session) string {
 		logger.Warn("OIDC logout is enabled but the provider has no end_session_endpoint; set oidc.logout_url")
 	}
 	return target
+}
+
+// LoginRedirectURL keeps password-login return targets wiki-relative and marks
+// that namespace for OIDC, whose login page also accepts public return URIs.
+func LoginRedirectURL(target string) string {
+	query := "/login?redirect=" + url.QueryEscape(target)
+	if OIDCEnabled(cfg) {
+		query += "&redirect_scope=wiki"
+	}
+	return basepath.URL(query)
 }

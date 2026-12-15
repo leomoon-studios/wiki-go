@@ -3,7 +3,6 @@ package handlers
 import (
 	"fmt"
 	"net/http"
-	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -502,7 +501,7 @@ func HomeHandler(w http.ResponseWriter, r *http.Request, cfg *config.Config) {
 	if !allowed {
 		if session == nil {
 			// Redirect to login if not authenticated
-			http.Redirect(w, r, basepath.URL("/login?redirect="+url.QueryEscape("/")), http.StatusFound)
+			http.Redirect(w, r, LoginRedirectURL("/"), http.StatusFound)
 			return
 		}
 		// Show 403 Forbidden if authenticated but unauthorized

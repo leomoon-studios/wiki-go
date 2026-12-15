@@ -4,7 +4,6 @@ import (
 	"errors"
 	"html/template"
 	"net/http"
-	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -78,7 +77,7 @@ func PageHandler(w http.ResponseWriter, r *http.Request, cfg *config.Config) {
 	// Check access
 	if !allowed {
 		if session == nil {
-			http.Redirect(w, r, basepath.URL("/login?redirect="+url.QueryEscape(path)), http.StatusFound)
+			http.Redirect(w, r, LoginRedirectURL(path), http.StatusFound)
 			return
 		}
 		http.Error(w, "Forbidden", http.StatusForbidden)

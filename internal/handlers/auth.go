@@ -245,7 +245,13 @@ func LoginPageHandler(w http.ResponseWriter, r *http.Request) {
 		Theme:       "light", // Default theme
 		OIDCEnabled: OIDCEnabled(cfg),
 		SSOError:    r.URL.Query().Get("sso_error") != "",
-		Redirect:    safeRedirect(r.URL.Query().Get("redirect")),
+		Redirect:    oidcLoginDestination(r.URL.Query().Get("redirect")),
+	}
+
+	// Internal redirects already carry wiki-relative paths. An explicit scope
+	// distinguishes a document named like the mount from a public URI.
+	if r.URL.Query().Get("redirect_scope") == "wiki" {
+		data.Redirect = safeRedirect(r.URL.Query().Get("redirect"))
 	}
 
 	// Get theme from cookie if available
