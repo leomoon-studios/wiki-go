@@ -84,6 +84,7 @@ type Config struct {
 		Language                    string `yaml:"language"`        // Default language for the wiki
 		LogLevel                    string `yaml:"log_level"`       // Log level: debug, info, warn, error
 	} `yaml:"wiki"`
+	SSO         SSOConfig    `yaml:"sso"`
 	Users       []User       `yaml:"users"`
 	AccessRules []AccessRule `yaml:"access_rules,omitempty"`
 	Security    struct {
