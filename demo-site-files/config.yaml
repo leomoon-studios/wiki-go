@@ -83,3 +83,43 @@ access_rules:
     - pattern: "/internal/**"
       access: private
       description: "Example Internal section visible to logged-in users"
+
+oidc:
+    # Single sign-on with an OpenID Connect provider (for example Authelia).
+    # Register <public_url>/api/oidc/callback as the redirect URI at the provider.
+    enabled: false
+    issuer: ""
+    client_id: ""
+    # Prefer the WIKIGO_OIDC_CLIENT_SECRET environment variable over storing the secret here.
+    client_secret: ""
+    # Optional override of the callback URL (defaults to public_url + /api/oidc/callback).
+    redirect_url: ""
+    scopes: ["openid", "profile", "email", "groups"]
+    username_claim: "preferred_username"
+    groups_claim: "groups"
+    # Map provider groups to roles (admin, editor, viewer); the highest match wins.
+    group_roles: {}
+    # Role for users matching no group. Leave empty to deny them.
+    default_role: "viewer"
+    # Allow an SSO login whose name equals a local user's (not recommended).
+    link_local_users: false
+    # Also end the provider session when a user logs out of the wiki.
+    logout: false
+    # Where to send the browser on logout instead of the provider's end_session_endpoint.
+    logout_url: ""
+
+sso:
+    # Single sign-on through identity headers set by a trusted reverse proxy
+    # (for example Traefik forward-auth with Authelia). Requires the proxy to be
+    # listed in server.trusted_proxies, and the wiki to be reachable only through it.
+    enabled: false
+    user_header: "Remote-User"
+    groups_header: "Remote-Groups"
+    # Map proxy-supplied groups to roles (admin, editor, viewer); the highest match wins.
+    group_roles: {}
+    # Role for users matching no group. Leave empty to deny them.
+    default_role: "viewer"
+    # Allow an SSO identity whose name equals a local user's (not recommended).
+    link_local_users: false
+    # Where to send the browser on logout so the identity provider session ends too.
+    logout_url: ""
