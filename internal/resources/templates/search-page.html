@@ -5,6 +5,7 @@
         <label for="search-page-query">{{t "common.search"}}</label>
         <div class="search-page-form-row">
             <input id="search-page-query" type="search" name="search" value="{{.SearchQuery}}" autocomplete="off">
+            <button type="submit" class="search-submit" aria-label="{{t "common.search"}}" title="{{t "common.search"}}"><i class="fa fa-search" aria-hidden="true"></i></button>
         </div>
     </form>
     {{if .SearchError}}

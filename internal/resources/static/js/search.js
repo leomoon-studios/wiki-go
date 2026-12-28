@@ -1,6 +1,5 @@
-// Search from the sidebar opens the bookmarkable results page after a short pause.
+// Search runs when a form is submitted with Enter or its Search button.
 (function() {
-    let timer;
     let request;
     let sequence = 0;
 
@@ -43,7 +42,6 @@
         if (!box || !form) return;
 
         function cancelPending() {
-            clearTimeout(timer);
             sequence++;
             if (request) request.abort();
         }
@@ -76,20 +74,15 @@
             }
         }
 
-        function schedule(input) {
+        function editQuery(input) {
             cancelPending();
-            const query = input.value;
             if (page) {
-                if (input === box) pageInput.value = query;
-                else box.value = query;
+                if (input === box) pageInput.value = input.value;
+                else box.value = input.value;
             }
-            timer = setTimeout(function() {
-                if (page) updatePage(query, 'replaceState');
-                else if (query.trim()) window.location.assign(wikiURL(urlFor('/', query, 'search')));
-            }, 300);
         }
 
-        box.addEventListener('input', () => schedule(box));
+        box.addEventListener('input', () => editQuery(box));
         form.addEventListener('submit', function(event) {
             cancelPending();
             if (page) {
@@ -98,7 +91,7 @@
             }
         });
         if (page && pageForm && pageInput && results) {
-            pageInput.addEventListener('input', () => schedule(pageInput));
+            pageInput.addEventListener('input', () => editQuery(pageInput));
             pageForm.addEventListener('submit', function(event) {
                 event.preventDefault();
                 updatePage(pageInput.value, 'pushState');

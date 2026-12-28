@@ -97,7 +97,7 @@ async function flush() {
     for (let i = 0; i < 5; i++) await Promise.resolve();
 }
 
-test('typing in sidebar opens the search page without Enter', async () => {
+test('typing in sidebar waits for explicit form submission', async () => {
     const app = setup(false, async () => { throw new Error('navigation should load the page'); });
     const box = app.get('.search-box');
     box.value = '"report" + café';
@@ -105,8 +105,8 @@ test('typing in sidebar opens the search page without Enter', async () => {
     assert.equal(app.location.pathname, '/docs/start');
     assert.equal(app.historyCalls.length, 0);
     app.runTimers();
-    assert.equal(app.location.pathname, '/');
-    assert.equal(new URL(app.location.href).searchParams.get('search'), '"report" + café');
+    assert.equal(app.location.pathname, '/docs/start');
+    assert.equal(app.get('.search-box').value, '"report" + café');
     let prevented = false;
     app.get('.search-form').dispatch('submit', {preventDefault() { prevented = true; }});
     assert.equal(prevented, false, 'native GET form should navigate from a document');
@@ -165,6 +165,7 @@ test('live search keeps titles and excerpts as text and restricts links', async 
     box.value = 'report';
     box.dispatch('input', {target: box});
     app.runTimers();
+    app.get('.search-form').dispatch('submit', {preventDefault() {}});
     await flush();
     const results = app.get('.search-page-results');
     assert.match(results.textContent, /<img src=x onerror=alert\(1\)> report/);
@@ -172,16 +173,21 @@ test('live search keeps titles and excerpts as text and restricts links', async 
     assert.equal(results.childNodes[0].childNodes[0].childNodes[0].href, '#');
 });
 
-test('typing on the results page updates URL and ignores older responses', async () => {
+test('results-page typing waits for submission and cancels stale responses', async () => {
     const pending = [];
     const app = setup(true, target => new Promise(resolve => pending.push({target, resolve})));
     const box = app.get('.search-box');
     box.value = 'first';
     box.dispatch('input', {target: box});
     app.runTimers();
+    assert.equal(pending.length, 0);
+    app.get('.search-form').dispatch('submit', {preventDefault() {}});
     box.value = 'second';
     box.dispatch('input', {target: box});
     app.runTimers();
+    assert.equal(pending.length, 1);
+    assert.equal(new URL(app.location.href).searchParams.get('search'), 'first');
+    app.get('.search-form').dispatch('submit', {preventDefault() {}});
     assert.equal(pending.length, 2);
     pending[1].resolve({ok: true, json: async () => [{title: 'SECOND', path: '/second', excerpt: 'new'}]});
     await flush();
@@ -209,8 +215,11 @@ test('search under a base path keeps navigation, requests, and result links insi
     box.value = 'notes';
     box.dispatch('input', {target: box});
     app.runTimers();
-    assert.equal(app.location.pathname, '/wiki/');
-    assert.equal(new URL(app.location.href).searchParams.get('search'), 'notes');
+    assert.equal(app.location.pathname, '/wiki/docs/start');
+    assert.equal(requests.length, 0);
+    let prevented = false;
+    app.get('.search-form').dispatch('submit', {preventDefault() { prevented = true; }});
+    assert.equal(prevented, false, 'native GET submission preserves the rendered base-path action');
 
     const page = setup(true, async target => {
         requests.push(target);
@@ -224,4 +233,51 @@ test('search under a base path keeps navigation, requests, and result links insi
     assert.equal(new URL(requests.at(-1), page.location.origin).pathname, '/wiki/api/search');
     const result = page.get('.search-page-results').childNodes[0].childNodes[0].childNodes[0];
     assert.equal(result.href, '/wiki/docs/guide');
+});
+
+
+test('typing in either results input preserves URL and results until submission', async () => {
+    const requests = [];
+    const app = setup(true, async target => {
+        requests.push(target);
+        return {ok: true, json: async () => []};
+    });
+    const results = app.get('.search-page-results');
+    results.textContent = 'Existing results';
+    for (const selector of ['.search-box', '#search-page-query']) {
+        const input = app.get(selector);
+        for (const query of ['a', 'a slower', 'a slower query', '']) {
+            input.value = query;
+            input.dispatch('input');
+            app.runTimers();
+            await flush();
+            assert.equal(requests.length, 0);
+            assert.equal(app.historyCalls.length, 0);
+            assert.equal(new URL(app.location.href).searchParams.get('search'), 'old');
+            assert.equal(results.textContent, 'Existing results');
+        }
+    }
+    app.get('#search-page-query').value = 'submitted query';
+    app.get('.search-page-form').dispatch('submit', {preventDefault() {}});
+    await flush();
+    assert.equal(requests.length, 1);
+    assert.equal(new URL(requests[0], app.location.origin).searchParams.get('q'), 'submitted query');
+});
+
+test('an earlier response cannot overwrite results while a new query is being drafted', async () => {
+    let finish;
+    const app = setup(true, () => new Promise(resolve => { finish = resolve; }));
+    const input = app.get('#search-page-query');
+    const results = app.get('.search-page-results');
+    results.textContent = 'Existing results';
+    input.value = 'submitted';
+    app.get('.search-page-form').dispatch('submit', {preventDefault() {}});
+    input.value = 'still typing';
+    input.dispatch('input');
+    finish({ok: true, json: async () => [{title: 'STALE', path: '/public', excerpt: 'old'}]});
+    await flush();
+    assert.equal(input.value, 'still typing');
+    assert.equal(app.get('.search-box').value, 'still typing');
+    assert.equal(results.textContent, 'Existing results');
+    assert.equal(new URL(app.location.href).searchParams.get('search'), 'submitted');
 });

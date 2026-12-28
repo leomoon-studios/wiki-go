@@ -16,6 +16,7 @@
         <div class="search-container">
             <form class="search-form" method="get" action="{{basePath}}/" role="search">
                 <input type="search" class="search-box" name="search" value="{{if .IsSearchPage}}{{.SearchQuery}}{{end}}" placeholder='{{t "common.search"}}...' aria-label="{{t "common.search"}}" {{if .IsSearchPage}}autofocus{{end}}>
+                <button type="submit" class="search-submit" aria-label="{{t "common.search"}}" title="{{t "common.search"}}"><i class="fa fa-search" aria-hidden="true"></i></button>
             </form>
         </div>
     </div>
