@@ -175,7 +175,8 @@ func kanbanAwarePreprocess(content string) (string, []storedKanbanBoard) {
 			Index:       index,
 			Board:       currentBoard,
 		})
-		result = append(result, placeholder)
+		// Blank lines keep the placeholder in its own paragraph, which restoreKanbanBoards matches.
+		result = append(result, "", placeholder, "")
 		inKanbanBoard = false
 	}
 
