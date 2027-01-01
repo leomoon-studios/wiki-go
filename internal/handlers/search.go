@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"unicode/utf8"
 
 	"wiki-go/internal/auth"
 	"wiki-go/internal/config"
@@ -257,45 +258,46 @@ func extractTitle(content string) (string, bool) {
 
 func extractExcerpt(content string, terms SearchTerms) string {
 	const excerptLength = 200
-	content = strings.ToLower(content)
+	lower := strings.ToLower(content)
 
 	// First try to find a match with exact phrases
 	var matchIndex int
 	if len(terms.ExactPhrases) > 0 {
 		for _, phrase := range terms.ExactPhrases {
-			if idx := strings.Index(content, phrase); idx != -1 {
-				matchIndex = idx
+			if idx := strings.Index(lower, phrase); idx != -1 {
+				matchIndex = utf8.RuneCountInString(lower[:idx])
 				break
 			}
 		}
 	} else if len(terms.IncludeWords) > 0 {
 		// Then try with included words
 		for _, word := range terms.IncludeWords {
-			if idx := strings.Index(content, word); idx != -1 {
-				matchIndex = idx
+			if idx := strings.Index(lower, word); idx != -1 {
+				matchIndex = utf8.RuneCountInString(lower[:idx])
 				break
 			}
 		}
 	}
 
-	// Calculate excerpt range
+	// Calculate excerpt range in characters, a cut by bytes can split one
+	runes := []rune(content)
 	start := matchIndex - excerptLength/2
 	if start < 0 {
 		start = 0
 	}
 	end := start + excerptLength
-	if end > len(content) {
-		end = len(content)
+	if end > len(runes) {
+		end = len(runes)
 	}
 
 	// Trim to word boundaries
-	excerpt := content[start:end]
+	excerpt := string(runes[start:end])
 	if start > 0 {
 		if idx := strings.Index(excerpt, " "); idx != -1 {
 			excerpt = "..." + excerpt[idx:]
 		}
 	}
-	if end < len(content) {
+	if end < len(runes) {
 		if idx := strings.LastIndex(excerpt, " "); idx != -1 {
 			excerpt = excerpt[:idx] + "..."
 		}

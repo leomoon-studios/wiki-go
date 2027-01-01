@@ -178,3 +178,17 @@ func TestSearchQueryFromURLRejectsMalformedEscape(t *testing.T) {
 		t.Fatal("malformed URL query was accepted")
 	}
 }
+
+func TestExtractExcerpt(t *testing.T) {
+	for _, tc := range []struct{ name, content, query, want string }{
+		{"keeps upper case", "The API uses JSON", "json", "The API uses JSON"},
+		{"does not split a character", strings.Repeat("安装", 120), "装", strings.Repeat("安装", 100)},
+		{"finds the match after İ", strings.Repeat("İ", 150) + " Kubernetes " + strings.Repeat("x", 150), "kubernetes", "... Kubernetes..."},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := extractExcerpt(tc.content, parseSearchQuery(tc.query)); got != tc.want {
+				t.Errorf("got %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
